@@ -66,6 +66,22 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(result['path_witnesses']['win'],[dict(before='s',after='win')])
         self.assertEqual(result['confirmed_softlocks'],0)
         self.assertIn('trap',result['dead_end_candidates'])
+    def test_shortest_trap_route_is_stable_with_cycles_and_ties(self):
+        edges=[{'from':a,'to':b,'guard':True} for a,b in
+               [('s','mid'),('mid','s'),('mid','win'),('mid','z'),('mid','a'),('a','a')]]
+        for order in (edges,edges[::-1]):
+            model=solve_model(['s','mid','win','z','a'],order,'s',['win'])
+            self.assertEqual(model['nearest_dead_end'],dict(state='a',path=[
+                dict(before='s',after='mid'),dict(before='mid',after='a')]))
+            self.assertEqual(model['confirmed_softlocks'],0)
+
+    def test_possible_escape_or_unknown_entry_is_not_a_trap_witness(self):
+        edges=[{'from':'s','to':'win','guard':None},{'from':'s','to':'trap','guard':None}]
+        self.assertIsNone(solve_model(['s','win','trap'],edges,'s',['win'])['nearest_dead_end'])
+        self.assertIsNone(solve_model(['s'],[],'s',[])['nearest_dead_end'])
+        self.assertEqual(solve_model(['s','win'],[],'s',['win'])['nearest_dead_end'],
+                         dict(state='s',path=[]))
+
     def test_atlas_preserves_unknown_runtime_coverage(self):
         corpus,ir=self.fixture();result=atlas('SYNTHETIC',ir,corpus,solve_model(['s'],[],'s',[]))
         self.assertEqual(result['coverage']['runtime'],'UNKNOWN');self.assertFalse(result['may_release'])
