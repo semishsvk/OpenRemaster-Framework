@@ -11,3 +11,23 @@ Remain inside the sandbox. Do not request elevated privileges, disable sandboxin
 DEVELOPMENT workers have no production signing or publication authority. Missing or contradictory trust evidence means HOLD/REJECT. Production activation requires independent validation and separate explicit user approval.
 
 Run `python -B scripts/development_acceptance.py --out <fresh-dir>` for portable source/synthetic tests and the existing Core pytest suite with its pinned test dependencies. Never execute historical recovered launchers as part of generic test discovery. No original-game runtime, native GUI or production trust is implied by source tests.
+
+## Local feedback
+
+Install once in the project virtual environment with
+`python -m pip install -r scripts/requirements-core.txt`. During editing, run
+`python -B scripts/feedback.py fast` from the repository root. This compares
+the working tree with HEAD, including staged and non-ignored untracked files.
+Use `--base <commit>` to include earlier commits since a known branch point.
+For Core modules it selects same-name tests and tests mentioning the module
+by name. Indirect consumers can be missed. Changes in GLCA, Dual Trust or
+workflow run the whole portable suite. Empty, deleted or unmapped changes
+fall back to both suites. Use the existing component checks for other areas.
+
+Before integration run `python -B scripts/feedback.py verify` once on the final
+tree. This runs the two required commands above regardless of earlier results.
+Inspect skips, timings, logs and summary.json under artifacts/feedback/<run>/.
+Keep all component, CI, native and independent acceptance requirements.
+Never promote a focused result to acceptance. Reuse download caches only,
+never previous test outcomes. Report the working feature, remaining blocker
+and the run directory together instead of duplicating logs.
