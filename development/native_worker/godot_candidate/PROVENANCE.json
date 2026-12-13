@@ -1,6 +1,6 @@
 {
   "schema": "OpenRemaster.GenericGodotSourceCandidate.v2",
-  "status": "ISOLATED_SOURCE_REVIEW_NOT_UPLOADED",
+  "status": "ISOLATED_SOURCE_REVIEW",
   "source_files": [
     {
       "path": ".gitattributes",
@@ -24,7 +24,7 @@
     },
     {
       "path": "godot_build.py",
-      "sha256": "4321a7847ef03e31cbe9fd47b076b395861c7d02651f1dbb2e5d832d57805459"
+      "sha256": "838e19c65c93db015d152580fbe2e9f1facb9eb66583d0f9e0073e9e24ac9b03"
     },
     {
       "path": "godot_export_child.py",
@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "2e88602bb3f5c38575561d206c0c467b9d7753c81fb5716ede72e3d64db3dac0"
+      "sha256": "363759a763360a28372d7ba1875d67761376ea3dfe29406359ba0032afc15405"
     },
     {
       "path": "test_completion_admission.py",
@@ -56,7 +56,7 @@
     },
     {
       "path": "test_godot_v2.py",
-      "sha256": "4fbf1d4c6c539584e16582719ce0bfc442063b7290ca27e6d317b789b8afee5c"
+      "sha256": "5bf6a8181a595c1e21d274cd22d37b056b5a465d1d6112a81e8285b7ffae9c8b"
     },
     {
       "path": "test_saved_operation_binding.py",
@@ -75,18 +75,17 @@
       "sha256": "a3d6e8f5be9c58b6b991da3aa18b4afe2a5066041f07ff7fda2e71efbe3a52b1"
     }
   ],
-  "locally_qualified_cases": 116,
+  "locally_qualified_cases": 119,
   "scope": "Synthetic unit tests with process and authority doubles",
-  "ci": "NOT_RUN",
+  "ci": "SEE_GITHUB_ACTIONS_FOR_COMMIT",
   "native_compilation": false,
   "actual_export": false,
   "independent_authority": false,
   "production_go": false,
-  "base_public_commit": "ac52c990e0204020ba0164d3b1ffaf9eaeb9a8b4",
+  "base_public_commit": "9ca1922f7c4c9b21bd867b3d468d6bc676a31354",
   "updated_product_files": [
-    "godot_build.py",
-    "godot_export_child.py"
+    "godot_build.py"
   ],
-  "expected_qualification_cases": 116,
-  "qualification_scope": "Current Windows sandbox:116passed/0failures/errors/skips; process/authority/engine outcomes modeled; no actual export or Native compile"
+  "expected_qualification_cases": 119,
+  "qualification_scope": "119 passed locally on Windows with modeled process, authority and engine outcomes. No actual export or native compilation."
 }

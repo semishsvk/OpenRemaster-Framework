@@ -70,6 +70,21 @@ def test_model_preserves_original_metadata_and_named_artifact_evidence(v2,tmp_pa
  assert len(result['artifacts']['files'])==3 and calls[0][-1].endswith('OpenAzrael-0.1.0-dev.exe')
  saved=dict(operation_id='a'*32,worker=result,commit={'worker_result_sha256':hashlib.sha256(json.dumps(result,sort_keys=True).encode()).hexdigest()})
  assert g.verify_saved(saved) is saved
+@pytest.mark.parametrize('field,value,replace_manifest,reason',[
+ ('completion_admission_evidence','OTHER',False,'SAVED_ARTIFACT_MANIFEST_BINDING'),
+ ('gui_executed',True,True,'SAVED_GODOT_SCOPE'),
+ ('signing_requested',True,True,'SAVED_GODOT_SCOPE'),
+])
+def test_saved_result_matches_export_manifest_and_scope(v2,tmp_path,field,value,replace_manifest,reason):
+ result,_=modeled(v2,tmp_path)
+ result['artifacts'][field]=value
+ if replace_manifest:
+  manifest=Path(result['stage'])/'artifacts.json'
+  manifest.write_bytes(g.canonical(result['artifacts']))
+  result['artifacts_manifest_sha256']=g.sha(manifest)
+ saved=dict(operation_id='a'*32,worker=result,commit={'worker_result_sha256':hashlib.sha256(json.dumps(result,sort_keys=True).encode()).hexdigest()})
+ with pytest.raises(g.GodotHold,match=reason):g.verify_saved(saved)
+
 def test_child_independently_rejects_device_output(v2,tmp_path):
  v2['output_name']='CON.exe'
  with pytest.raises(ValueError,match='OUTPUT_DEVICE_NAME'):output_path(tmp_path,v2)
