@@ -22,12 +22,29 @@ Use `--base <commit>` to include earlier commits since a known branch point.
 For Core modules it selects same-name tests and tests mentioning the module
 by name. Indirect consumers can be missed. Changes in GLCA, Dual Trust or
 workflow run the whole portable suite. Empty, deleted or unmapped changes
-fall back to both suites. Use the existing component checks for other areas.
+fall back to all three suites. Use the existing component checks for other areas.
 
 Before integration run `python -B scripts/feedback.py verify` once on the final
-tree. This runs the two required commands above regardless of earlier results.
+tree. This runs Core, portable development and isolated Godot source tests regardless of earlier results.
 Inspect skips, timings, logs and summary.json under artifacts/feedback/<run>/.
 Keep all component, CI, native and independent acceptance requirements.
 Never promote a focused result to acceptance. Reuse download caches only,
 never previous test outcomes. Report the working feature, remaining blocker
 and the run directory together instead of duplicating logs.
+
+## Independent module edits
+
+From the clean integration checkout use `python -B scripts/module_worktrees.py start glca godot`
+once. Reuse existing sibling mod-glca and mod-godot worktrees when present.
+Each module has its own branch and writer. Shared contracts and CI stay with
+the integrator. Worktrees grant no dispatch rights or additional heavy slots.
+Run fast in each worktree while editing, then commit there. From integration,
+run `python -B scripts/module_worktrees.py check glca godot` on the same base.
+Review each printed commit and merge those exact SHAs sequentially into a
+local candidate. If the base changed, reconcile and retest first. Check only
+validates path ownership. Test cross-module behavior on the combined tree.
+Use verify once after merging. Default two concurrent source suites, --jobs 1
+for serial execution, --jobs 3 only with capacity. Keep independent Phase 2
+repeatability runs. Run scripts/validate_code_vault.py with history available.
+The resource review --out command checks source integrity before and after
+testing, so do not prefix it with a separate --verify-only on the same tree.

@@ -1,7 +1,7 @@
 name: Code Vault Static Integrity
 on:
   pull_request:
-    branches: [consolidation/framework-orchestrator-code-vault-20261013]
+    branches: [main, consolidation/master-development-20261025, consolidation/framework-orchestrator-code-vault-20261013]
   workflow_dispatch:
 
 permissions:

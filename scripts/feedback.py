@@ -1,5 +1,6 @@
 """Local feedback only. Never substitutes for integration or release checks."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 DEV = ("development/glca/", "development/dual_trust/", "development/workflow/")
+GODOT = "development/native_worker/godot_candidate"
 
 
 def changes(base):
@@ -61,13 +63,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["fast", "verify"])
     parser.add_argument("--base", default="HEAD", help="fast diff base, including local edits")
+    parser.add_argument("--jobs", type=int, choices=(1, 2, 3), default=2)
     args = parser.parse_args()
     if args.mode == "verify":
-        targets, portable, reason = ["tests"], True, "full Core and portable development"
+        targets, portable, reason = ["tests"], True, "Core, portable development and Godot source"
         revision, paths = None, None
     else:
         revision, paths = changes(args.base)
-        targets, portable, reason = select(paths)
+        other = [p for p in paths if not p.startswith(GODOT + "/") or not (ROOT / p).is_file()]
+        if paths and not other:
+            targets, portable, reason = [], False, "Godot source only"
+        else:
+            targets, portable, reason = select(other)
     folder = ROOT / "artifacts" / "feedback"
     folder.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(dir=folder))
@@ -77,15 +84,23 @@ def main():
         checks.append(("core", ["-m", "pytest", "-q", "-rs", "--durations=5", *targets]))
     if portable:
         checks.append(("development", ["scripts/development_acceptance.py", "--out", str(out / "dev")]))
-    runs = []
-    for name, command in checks:
+    if targets == ["tests"] or any(p.startswith(GODOT + "/") for p in paths or []):
+        checks.append(("godot", ["-m", "pytest", "-q", "-rs", GODOT]))
+
+    def run(check):
+        name, command = check
         start = time.perf_counter()
         log = out / (name + ".log")
         with log.open("wb") as stream:
             code = subprocess.call([sys.executable, "-B", *command], cwd=ROOT,
                                    stdout=stream, stderr=subprocess.STDOUT)
         elapsed = round(time.perf_counter() - start, 3)
-        runs.append(dict(name=name, exit_code=code, seconds=elapsed, log=log.name))
+        return dict(name=name, exit_code=code, seconds=elapsed, log=log.name)
+
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        runs = list(pool.map(run, checks))
+    for row in runs:
+        name, code, elapsed, log = row["name"], row["exit_code"], row["seconds"], out / row["log"]
         print(name, code, elapsed, "s", log, flush=True)
         if code or name == "core":
             print(log.read_text(errors="replace")[-1800:])

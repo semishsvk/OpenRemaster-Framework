@@ -49,10 +49,10 @@ def test_git_diff_includes_both_sides_and_new_files(tmp_path, monkeypatch):
     assert feedback.changes("HEAD")[1] == ["new", "old", "tracked", "with space"]
 
 
-@pytest.mark.parametrize("codes", [(1, 0), (0, 1), (0, 0)])
-def test_verify_always_runs_both(tmp_path, monkeypatch, codes):
+@pytest.mark.parametrize("codes", [(1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, 0)])
+def test_verify_always_runs_all(tmp_path, monkeypatch, codes):
     monkeypatch.setattr(feedback, "ROOT", tmp_path)
-    monkeypatch.setattr(sys, "argv", ["feedback", "verify"])
+    monkeypatch.setattr(sys, "argv", ["feedback", "verify", "--jobs", "1"])
     calls = []
 
     def run(command, **kwargs):
@@ -63,3 +63,41 @@ def test_verify_always_runs_both(tmp_path, monkeypatch, codes):
     assert feedback.main() == int(any(codes))
     assert calls[0][-1] == "tests"
     assert "scripts/development_acceptance.py" in calls[1]
+    assert calls[2][-1] == feedback.GODOT
+    assert len(calls) == 3
+
+def test_parallel_checks_overlap_and_failure_is_retained(tmp_path, monkeypatch):
+    from threading import Barrier
+    import json
+    barrier = Barrier(3)
+    monkeypatch.setattr(feedback, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["feedback", "verify", "--jobs", "3"])
+
+    def run(command, **kwargs):
+        barrier.wait(timeout=5)
+        return int(command[-1] == feedback.GODOT)
+
+    monkeypatch.setattr(subprocess, "call", run)
+    assert feedback.main() == 1
+    summary = json.loads(next(tmp_path.rglob("summary.json")).read_text())
+    assert [row["exit_code"] for row in summary["runs"]] == [0, 0, 1]
+
+
+def test_module_scope():
+    from scripts.module_worktrees import MODULES, owned
+    for name in MODULES:
+        assert not owned(name, "scripts/feedback.py")
+        assert not owned(name, "src/openremaster/naming.py.bak")
+    assert owned("naming", "tests/test_naming_cli_scopes.py")
+    assert not owned("trust", "development/glca/tests/test_one.py")
+
+
+def test_godot_fast_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(feedback, "ROOT", tmp_path)
+    path = put(tmp_path, feedback.GODOT + "/test_example.py")
+    monkeypatch.setattr(feedback, "changes", lambda base: ("abc", [path]))
+    monkeypatch.setattr(sys, "argv", ["feedback", "fast"])
+    calls = []
+    monkeypatch.setattr(subprocess, "call", lambda command, **kw: calls.append(command) or 0)
+    assert feedback.main() == 0
+    assert len(calls) == 1 and calls[0][-1] == feedback.GODOT
