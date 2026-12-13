@@ -138,6 +138,8 @@ def verify_saved(result):
  plan,_=parse_plan_bytes(raw);require(plan['project_id']==artifacts['project_id'] and result['operation_id']==artifacts['operation_id'],'SAVED_GODOT_BINDING')
  require(artifact_records(stage,plan)==artifacts['files'],'SAVED_GODOT_ARTIFACT_CHANGED')
  require(sha(regular(stage/'artifacts.json',stage))==result['worker']['artifacts_manifest_sha256'],'SAVED_ARTIFACT_MANIFEST_CHANGED')
+ require(hashlib.sha256(canonical(artifacts)).hexdigest()==result['worker']['artifacts_manifest_sha256'],'SAVED_ARTIFACT_MANIFEST_BINDING')
+ require(artifacts.get('gui_executed') is False and artifacts.get('signing_requested') is False,'SAVED_GODOT_SCOPE')
  require(hashlib.sha256(json.dumps(result['worker'],sort_keys=True).encode()).hexdigest()==result['commit']['worker_result_sha256'],'SAVED_COMMIT_CHANGED')
  return result
 def parse_json_bytes(raw):
