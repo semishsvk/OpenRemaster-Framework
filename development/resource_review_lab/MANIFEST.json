@@ -115,9 +115,9 @@
     },
     {
       "path": "lab/p8_journal.py",
-      "sha256": "485080095cbe84319acf0479bbfb58679bc4a4ea45b8b6d9236b9b4d87836d77",
-      "bytes": 4226,
-      "origin": "v036_portable_review_adapter",
+      "sha256": "6e2bb14095bfab67634d9f329965bba3dafcd9b4aaf8d5b81c11f8ae950f44b8",
+      "bytes": 4326,
+      "origin": "v036_portable_review_adapter_windows_lock_fix",
       "kind": "PACKAGE_ADAPTER"
     },
     {
@@ -416,9 +416,9 @@
     },
     {
       "path": "tests/test_p8_journal.py",
-      "sha256": "b64ca1eaa8d8ca9136937bf3d6fc387ec0f033acd5a6633756d442b0e4fe48cb",
-      "bytes": 6969,
-      "origin": "v036_portable_review_adapter",
+      "sha256": "3361028076fd57ca991c0ba4f987d9170e6aabab5677687a2720cc9359a64cc4",
+      "bytes": 7313,
+      "origin": "v036_portable_review_adapter_windows_lock_fix",
       "kind": "PACKAGE_ADAPTER"
     },
     {
