@@ -142,10 +142,17 @@ def expand_action_model(initial,model,corpus,*,max_states=256,max_transitions=40
             edges.append(dict(**{'from':ident,'to':dest},guard=True,action_id=action['id'],source_refs_sha256=digest(action['source_refs'])))
             if dest not in states:states[dest]=target;total_bytes+=size;queue.append(dest)
     analysis=solve_model(sorted(states),edges,first,sorted(success),complete=False,limit=max_states)
-    if unknowns or truncated:analysis['dead_end_candidates']=[]
+    if unknowns or truncated:
+        analysis['dead_end_candidates']=[]
+        analysis['nearest_dead_end']=None
+    # Actions are expanded in ID order, so the first edge is deterministic.
     edge_actions={}
-    for edge in edges:edge_actions.setdefault((edge['from'],edge['to']),[]).append(edge['action_id'])
-    witnesses={key:[dict(**step,action_id=sorted(edge_actions[(step['before'],step['after'])])[0]) for step in path] for key,path in analysis['path_witnesses'].items()}
+    for edge in edges:edge_actions.setdefault((edge['from'],edge['to']),edge['action_id'])
+    def action_path(path):
+        return [dict(**step,action_id=edge_actions[(step['before'],step['after'])]) for step in path]
+    witnesses={key:action_path(path) for key,path in analysis['path_witnesses'].items()}
+    trap=analysis['nearest_dead_end']
+    trap_witness=None if trap is None else dict(state=trap['state'],path=action_path(trap['path']))
     return dict(
         schema='OpenRemaster.RLR.ExpandedModel.v1',project=model['project'],
         model_digest=checked['model_digest'],
@@ -154,7 +161,7 @@ def expand_action_model(initial,model,corpus,*,max_states=256,max_transitions=40
         states=states,transitions=edges,
         action_sources={a['id']:deepcopy(a['source_refs']) for a in actions},
         success_candidates=success,failure_candidates=failure,action_witnesses=witnesses,
-        unknowns=unknowns,truncated=truncated,
+        dead_end_witness=trap_witness,unknowns=unknowns,truncated=truncated,
         enumeration_complete=not truncated and not unknowns,analysis=analysis,
         budget=dict(states=max_states,transitions=edge_limit,steps=max_steps,state_bytes=max_state_bytes),
         steps_used=steps,status='STATIC_CANDIDATE',scope='SUPPLIED_DECLARATIVE_MODEL_ONLY',
