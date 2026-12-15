@@ -24,7 +24,7 @@
     },
     {
       "path": "godot_build.py",
-      "sha256": "838e19c65c93db015d152580fbe2e9f1facb9eb66583d0f9e0073e9e24ac9b03"
+      "sha256": "27adcd00195a262a46abf3d756ff5e211d789160e766487ac02b3001eceb571a"
     },
     {
       "path": "godot_export_child.py",
@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "363759a763360a28372d7ba1875d67761376ea3dfe29406359ba0032afc15405"
+      "sha256": "83c189dfdbbbc126379f81d53dde6c114f9895f1e728d2e68645d559053cabc5"
     },
     {
       "path": "test_completion_admission.py",
@@ -56,7 +56,7 @@
     },
     {
       "path": "test_godot_v2.py",
-      "sha256": "5bf6a8181a595c1e21d274cd22d37b056b5a465d1d6112a81e8285b7ffae9c8b"
+      "sha256": "10459343520c713dde8ab43adf6cdeb2b08d55fa08591194fcab80d1c63d5c8a"
     },
     {
       "path": "test_saved_operation_binding.py",
@@ -75,17 +75,17 @@
       "sha256": "a3d6e8f5be9c58b6b991da3aa18b4afe2a5066041f07ff7fda2e71efbe3a52b1"
     }
   ],
-  "locally_qualified_cases": 119,
+  "locally_qualified_cases": 126,
   "scope": "Synthetic unit tests with process and authority doubles",
   "ci": "SEE_GITHUB_ACTIONS_FOR_COMMIT",
   "native_compilation": false,
   "actual_export": false,
   "independent_authority": false,
   "production_go": false,
-  "base_public_commit": "9ca1922f7c4c9b21bd867b3d468d6bc676a31354",
+  "base_public_commit": "02b9a0e0229551b86c043a06cb4386e8bbb3ead3",
   "updated_product_files": [
     "godot_build.py"
   ],
-  "expected_qualification_cases": 119,
-  "qualification_scope": "119 passed locally on Windows with modeled process, authority and engine outcomes. No actual export or native compilation."
+  "expected_qualification_cases": 126,
+  "qualification_scope": "126 passed locally on Windows with modeled process, authority and engine outcomes. No actual export or native compilation."
 }

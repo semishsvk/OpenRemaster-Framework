@@ -130,6 +130,24 @@ def artifact_records(stage,plan=None):
   records.append(dict(path=p.relative_to(stage).as_posix(),sha256=sha(p),bytes=p.stat().st_size))
  require(sum(x['bytes'] for x in records)<=512*1024*1024,'ARTIFACT_TOTAL_SIZE')
  return records
+def verify_saved_logs(stage,worker):
+ remaining=64*1024*1024
+ for name in ('stdout','stderr'):
+  try:
+   path=regular(stage/(name+'.log'),stage)
+   with path.open('rb') as stream:
+    require(os.fstat(stream.fileno()).st_size<=remaining,'GODOT_LOG_LIMIT')
+    digest=hashlib.sha256()
+    while True:
+     block=stream.read(min(1048576,remaining+1))
+     if not block:break
+     remaining-=len(block)
+     require(remaining>=0,'GODOT_LOG_LIMIT')
+     digest.update(block)
+  except OSError as error:
+   raise GodotHold('SAVED_GODOT_LOG_UNAVAILABLE:'+name) from error
+  require(digest.hexdigest()==worker.get(name+'_sha256'),'SAVED_GODOT_LOG_CHANGED:'+name)
+
 def verify_saved(result):
  stage=Path(result['worker']['stage']);artifacts=result['worker']['artifacts']
  require(artifacts.get('schema')=='OpenRemaster.GodotDevArtifacts.v1' and artifacts.get('profile')=='DEV_UNSIGNED' and artifacts.get('production_go') is False,'SAVED_GODOT_SCOPE')
@@ -141,6 +159,8 @@ def verify_saved(result):
  require(hashlib.sha256(canonical(artifacts)).hexdigest()==result['worker']['artifacts_manifest_sha256'],'SAVED_ARTIFACT_MANIFEST_BINDING')
  require(artifacts.get('gui_executed') is False and artifacts.get('signing_requested') is False,'SAVED_GODOT_SCOPE')
  require(hashlib.sha256(json.dumps(result['worker'],sort_keys=True).encode()).hexdigest()==result['commit']['worker_result_sha256'],'SAVED_COMMIT_CHANGED')
+ require(result['worker'].get('build_plan_sha256')==hashlib.sha256(raw).hexdigest(),'SAVED_GODOT_PLAN_BINDING_CHANGED')
+ verify_saved_logs(stage,result['worker'])
  return result
 def parse_json_bytes(raw):
  # Shared strict JSON hooks for bounded recipe and tool-manifest callers.
