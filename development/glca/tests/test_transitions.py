@@ -16,6 +16,32 @@ def fixture():
     return typed_state('SYNTHETIC',fields),model,corpus
 
 class TransitionTests(unittest.TestCase):
+    def test_dead_end_actions_require_complete_exploration(self):
+        initial,model,corpus=fixture()
+        # Visit the winning state before exhausting the budget in the other branch.
+        model['actions'][0]['id']='a-win'
+        for name in ('discard','abandon'):
+            action=copy.deepcopy(model['actions'][0])
+            action.update(id=name,effects=[effect('globals',['won'],'lost')])
+            model['actions'].append(action)
+        result=expand_action_model(initial,model,corpus)
+        trap=result['dead_end_witness']
+        self.assertEqual(trap['path'],[dict(before=result['initial_state'],after=trap['state'],action_id='abandon')])
+        self.assertEqual(trap['state'],result['analysis']['nearest_dead_end']['state'])
+        self.assertEqual(result['action_sources']['abandon'],action['source_refs'])
+        self.assertEqual(result['confirmed_softlocks'],0)
+        unknown=copy.deepcopy(action)
+        unknown.update(id='retry',guards=[condition('inventory',['missing'],True)])
+        loop=dict(action,id='repeat',guards=[condition('globals',['won'],'lost')])
+        for extra,bounds in ((unknown,{}),(loop,{'max_transitions':3})):
+            variant=dict(model,actions=model['actions']+[extra])
+            partial=expand_action_model(initial,variant,corpus,**bounds)
+            self.assertTrue(partial['success_candidates'])
+            self.assertTrue(partial['truncated'] if bounds else partial['unknowns'])
+            self.assertEqual(partial['analysis']['dead_end_candidates'],[])
+            self.assertIsNone(partial['analysis']['nearest_dead_end'])
+            self.assertIsNone(partial['dead_end_witness'])
+
     def test_source_bound_path_reuses_solver_and_keeps_model_scope(self):
         initial,model,corpus=fixture();r=expand_action_model(initial,model,corpus)
         self.assertEqual(len(r['states']),2);self.assertEqual(len(r['success_candidates']),1)

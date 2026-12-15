@@ -11,3 +11,5 @@ Exploration is deterministic and bounded by states, transitions, declared action
 `action_model_atlas` projects the result through the existing source-bound atlas contract. Missing predicates, unknown branches or exhausted bounds prevent proof of closure; no confirmed original softlock, authentic ending, native save roundtrip or game fidelity is asserted. All results remain STATIC_CANDIDATE with dispatch/release disabled. Existing K003/Owner/Governor and production gates are unchanged.
 
 Tests use only synthetic resources and declared model facts. An independently admitted game adapter and authentic original/remaster traces are still required before adopting real game semantics.
+
+The expanded model exposes dead_end_witness with a candidate state and a shortest action path. Each action ID maps to action_sources. Unknown branches or budget exhaustion clear both this witness and analysis.nearest_dead_end. A model candidate cannot establish a runtime softlock.
