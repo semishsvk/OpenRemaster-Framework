@@ -13,3 +13,5 @@ Exploration is deterministic and bounded by states, transitions, declared action
 Tests use only synthetic resources and declared model facts. An independently admitted game adapter and authentic original/remaster traces are still required before adopting real game semantics.
 
 The expanded model exposes dead_end_witness with a candidate state and a shortest action path. Each action ID maps to action_sources. Unknown branches or budget exhaustion clear both this witness and analysis.nearest_dead_end. A model candidate cannot establish a runtime softlock.
+
+When a dead-end witness exists, alternative_route keeps the path up to the last decision and finds a shortest suffix to a declared success. Its decision_state and avoid_action identify the branch. The steps, final_state and ending_id can be replayed with verify_model_witness using the expansion's project, model digest, manifest digest and initial state. The route is null when no such decision is known.
