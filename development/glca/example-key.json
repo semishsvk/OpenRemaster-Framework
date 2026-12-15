@@ -1,0 +1,151 @@
+{
+  "initial": {
+    "schema": "OpenRemaster.RLR.StateIR.v1",
+    "project": "SYNTHETIC",
+    "fields": {
+      "globals": {
+        "known": true,
+        "value": {
+          "key": "held"
+        }
+      },
+      "inventory": {
+        "known": true,
+        "value": {}
+      },
+      "location": {
+        "known": true,
+        "value": {}
+      },
+      "npcs": {
+        "known": true,
+        "value": {}
+      },
+      "objects": {
+        "known": true,
+        "value": {}
+      },
+      "save": {
+        "known": true,
+        "value": {}
+      },
+      "scripts": {
+        "known": true,
+        "value": {}
+      },
+      "terminal": {
+        "known": true,
+        "value": {}
+      },
+      "timers": {
+        "known": true,
+        "value": {}
+      }
+    },
+    "state_digest": "c01a979cb6107a1666b0d333bb06f8be7c85df8951007503b1cda97953e8936a",
+    "complete": true,
+    "runtime_verified": false
+  },
+  "model": {
+    "schema": "OpenRemaster.RLR.ActionModel.v1",
+    "project": "SYNTHETIC",
+    "source_manifest_digest": "838a12031be7596031031792d8374173b3545d765d37ca0a6a605df637c2b236",
+    "actions": [
+      {
+        "id": "discard-key",
+        "guards": [
+          {
+            "field": "globals",
+            "path": [
+              "key"
+            ],
+            "equals": "held"
+          }
+        ],
+        "effects": [
+          {
+            "op": "set",
+            "field": "globals",
+            "path": [
+              "key"
+            ],
+            "value": "lost"
+          }
+        ],
+        "source_refs": [
+          {
+            "path": "example.dat",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "offset": 0,
+            "length": 8
+          }
+        ]
+      },
+      {
+        "id": "unlock-door",
+        "guards": [
+          {
+            "field": "globals",
+            "path": [
+              "key"
+            ],
+            "equals": "held"
+          }
+        ],
+        "effects": [
+          {
+            "op": "set",
+            "field": "globals",
+            "path": [
+              "key"
+            ],
+            "value": "used"
+          }
+        ],
+        "source_refs": [
+          {
+            "path": "example.dat",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "offset": 8,
+            "length": 8
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "escape",
+        "kind": "SUCCESS",
+        "guards": [
+          {
+            "field": "globals",
+            "path": [
+              "key"
+            ],
+            "equals": "used"
+          }
+        ],
+        "source_refs": [
+          {
+            "path": "example.dat",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "offset": 16,
+            "length": 8
+          }
+        ]
+      }
+    ]
+  },
+  "corpus": {
+    "schema": "OpenRemaster.RLR.CorpusManifest.v1",
+    "project": "SYNTHETIC",
+    "files": [
+      {
+        "path": "example.dat",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 64
+      }
+    ],
+    "manifest_digest": "838a12031be7596031031792d8374173b3545d765d37ca0a6a605df637c2b236"
+  }
+}
