@@ -9,3 +9,12 @@ Saved export verification now binds the canonical artifact record to the on-disk
 Local qualification and exact file integrity are recorded in PROVENANCE.json. Tests use synthetic data and modeled processes/authority; no actual Godot export, Native compilation, installation, live binding is claimed. Existing qualified Python/pytest dependencies are required. No game corpus, real project manifest, operational configuration/receipt, credentials, private identity, signing key or dependency cache is included.
 
 Production signing, publishing, promotion, fallback, automatic retry and activation are not authorized by this source package. Source tests and digests do not establish release trust.
+
+## Check inputs without starting an export
+
+On Windows run `python -I -S -B godot_build.py --check-inputs "C:\path\to\worker" --plan-sha256 <trusted-digest>`.
+Supply the absolute directory containing GODOT-BUILD-PLAN.json and its independently
+pinned lowercase SHA-256. The command checks the recipe, source files, engine and
+template hashes and Windows preset policy. It prints JSON and exits 0 for
+INPUTS_VERIFIED_ONLY or 2 for HOLD. It does not create a stage, launch Godot or
+grant admission. Execution repeats validation against staged inputs.
