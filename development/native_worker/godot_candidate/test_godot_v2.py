@@ -85,6 +85,30 @@ def test_saved_result_matches_export_manifest_and_scope(v2,tmp_path,field,value,
  saved=dict(operation_id='a'*32,worker=result,commit={'worker_result_sha256':hashlib.sha256(json.dumps(result,sort_keys=True).encode()).hexdigest()})
  with pytest.raises(g.GodotHold,match=reason):g.verify_saved(saved)
 
+@pytest.mark.parametrize('name',['stdout','stderr'])
+@pytest.mark.parametrize('change',['changed','missing','oversize'])
+def test_saved_log_integrity(v2,tmp_path,name,change):
+ result,calls=modeled(v2,tmp_path)
+ saved=dict(operation_id='a'*32,worker=result,commit={'worker_result_sha256':hashlib.sha256(json.dumps(result,sort_keys=True).encode()).hexdigest()})
+ log=Path(result['stage'])/(name+'.log')
+ if change=='changed':
+  log.write_bytes(b'changed')
+  reason='SAVED_GODOT_LOG_CHANGED:'+name
+ elif change=='missing':
+  log.unlink()
+  reason='SAVED_GODOT_LOG_UNAVAILABLE:'+name
+ else:
+  with log.open('wb') as stream:stream.truncate(64*1024*1024+1)
+  reason='GODOT_LOG_LIMIT'
+ with pytest.raises(g.GodotHold,match=reason):g.verify_saved(saved)
+ assert len(calls)==1
+
+def test_saved_worker_must_reference_frozen_plan(v2,tmp_path):
+ result,_=modeled(v2,tmp_path)
+ result['build_plan_sha256']='0'*64
+ saved=dict(operation_id='a'*32,worker=result,commit={'worker_result_sha256':hashlib.sha256(json.dumps(result,sort_keys=True).encode()).hexdigest()})
+ with pytest.raises(g.GodotHold,match='SAVED_GODOT_PLAN_BINDING_CHANGED'):g.verify_saved(saved)
+
 def test_child_independently_rejects_device_output(v2,tmp_path):
  v2['output_name']='CON.exe'
  with pytest.raises(ValueError,match='OUTPUT_DEVICE_NAME'):output_path(tmp_path,v2)
