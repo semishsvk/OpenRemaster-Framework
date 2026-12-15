@@ -40,6 +40,11 @@ class P8WindowsTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.j=p8.Journal(self.temp.name)
     def call(self):return self.j.transact('new','new','a'*64)
+    def test_empty_lock_is_never_written_before_acquisition(self):
+        self.j.lock.touch()
+        self.assertEqual(self.call(),'SHADOW_RESERVED')
+        self.assertEqual(self.j.lock.read_bytes(),b'')
+        self.assertEqual(self.call(),'REPLAY_REJECTED')
     def test_normal_and_duplicate_semantics_preserved(self):
         self.assertEqual(self.call(),'SHADOW_RESERVED');self.assertEqual(self.call(),'REPLAY_REJECTED')
     def test_malformed_json_does_not_append(self):
@@ -72,6 +77,7 @@ class P8WindowsTests(unittest.TestCase):
             for child in children:
                 stdout,stderr=child.communicate(timeout=10);self.assertEqual(child.returncode,0,stderr);results.append(stdout.strip())
             self.assertEqual(sorted(results),['REPLAY_REJECTED','SHADOW_RESERVED'])
+            self.assertEqual(len(p8.validate_journal(self.j.log.read_bytes())),1)
         finally:
             for child in children:
                 if child.poll() is None:child.kill();child.communicate(timeout=5)

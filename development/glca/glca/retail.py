@@ -126,6 +126,17 @@ def solve_model(states, transitions, start, endings, *, complete=False, limit=40
             steps+=1;require(steps<=limit*16,'WITNESS_BOUND')
             prior=parents[cursor];path.append(dict(before=prior,after=cursor));cursor=prior
         witnesses[target]=list(reversed(path))
+    # BFS insertion order breaks equal-distance ties by the sorted outgoing
+    # edges above. Materialize just one shortest path, even for long trap chains.
+    traps=set(result['dead_end_candidates'])
+    result['nearest_dead_end']=None
+    for target in parents:
+        if target not in traps:continue
+        cursor=target;path=[]
+        while parents[cursor] is not None:
+            prior=parents[cursor];path.append(dict(before=prior,after=cursor));cursor=prior
+        result['nearest_dead_end']=dict(state=target,path=list(reversed(path)))
+        break
     result['path_witnesses']=witnesses
     result['witness_scope']='SUPPLIED_MODEL_ONLY_NOT_ORIGINAL_RUNTIME'
     result['model_digest']=digest([states,transitions,start,endings])

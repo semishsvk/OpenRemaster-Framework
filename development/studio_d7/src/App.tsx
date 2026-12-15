@@ -1,4 +1,5 @@
 import {readNativeFileObservation} from './native-file-transport';
+import {ProjectReview} from './ProjectReview';
 import {ProjectWorkspace} from "./ProjectWorkspace";
 import DevWorkerPanel from "./DevWorkerPanel";
 import LocalDevStatusPanel from "./LocalDevStatusPanel";
@@ -140,6 +141,15 @@ export default function App() {
     const id = window.location.hash.slice(1);
     return NAV.find(n => n.id === id)?.id ?? "overview";
   });
+  const [projectSession,setProjectSession] = useState(false);
+  useEffect(()=>{
+    const invoke = window.__TAURI_INTERNALS__?.invoke;
+    if (invoke) void invoke("project_session",{task:"available"}).then(value=>{
+      if (value!=="ready") return;
+      setProjectSession(true);
+      if (window.location.hash==="#overview") setPage("projects");
+    }).catch(()=>{ /* No local project session. */ });
+  },[]);
   const [,setUxGroup] = useState<PrimaryArea>(()=>groupFor(window.location.hash.slice(1)));
   const [selected, setSelected] = useState<string>("orion");
   const [search, setSearch] = useState("");
@@ -943,6 +953,7 @@ export default function App() {
         {page === "projects" && <>
           <div className="page-intro"><div className="eyebrow">WORKSPACE / PROJECTS</div><h1>Project Workbench<span className="title-dot">.</span></h1><p>Register known game projects without opening their original media. Project status is deliberately not inferred from folder presence.</p></div>
           <div className="section-banner"><Tag kind="pending">NOT LIVE-BOUND</Tag><span>Per-project checkpoint API and authenticated owner leases are not connected.</span><button className="top-button" onClick={()=>setPage("completion")}>Source-bound game blockers ↗</button></div>
+          <ProjectReview native={projectSession} />
           <ProjectWorkspace read={readNativeFileObservation}/>
           <OpenAzraelBuildReview projects={snapshot.projects}/>
           <div className="project-grid">{snapshot.projects.map((p,i) => <div key={p.id} className="project-card"><div className="project-letter">{String(i+1).padStart(2,"0")}</div><h3>{p.id}</h3><small>Source corpus remains immutable</small><div className="project-foot"><Tag>RUNTIME NOT QUERIED</Tag><span>→</span></div></div>)}</div>

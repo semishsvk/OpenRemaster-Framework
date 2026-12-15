@@ -63,6 +63,31 @@ try {
       await page.goto(origin + '/#projects');
       await page.getByRole('heading', {name: /^Project Workbench/}).waitFor();
       await page.locator('.project-card').filter({has: page.getByRole('heading', {name: 'OpenAzrael', exact: true})}).waitFor();
+      const review = page.locator('.project-review');
+      const picker = review.locator('input[type=file]');
+      const file = process.env.STUDIO_PROJECT_REVIEW;
+      const sample = file ? JSON.parse((await import('node:fs')).readFileSync(file,'utf8')) : {
+        schema:'OpenRemaster.StudioProjectReview.v1',project:'OpenAzrael Test',
+        files:Object.fromEntries(['project.godot','main.tscn','export_presets.cfg','data/retail_k001_runtime_transition_evidence_v1.json'].map(key=>[key,'a'.repeat(64)])),
+        glca:{start:'R34',goal:'R35',rooms:2,edges:1,route:[{before:'R34',after:'R35',trigger:'door'}]},
+        godot:{preset:'Windows Candidate 6',scope:'PRESET_ONLY'},runtime_verified:false,may_dispatch:false,production_go:false
+      };
+      const upload = value => picker.setInputFiles({name:'review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+      await upload(sample);
+      await review.getByText(sample.project,{exact:true}).waitFor();
+      await review.getByText(sample.godot.preset,{exact:true}).waitFor();
+      await review.getByText([sample.glca.start,...sample.glca.route.map(s=>s.after)].join(' → '),{exact:true}).first().waitFor();
+      assert.equal(await review.locator('ol li').count(),sample.glca.route.length);
+      assert.ok(await review.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      if(file) await review.screenshot({path:resolve(file,'..','Studio-'+viewport.width+'.png')});
+      for (const invalid of [{...sample,may_dispatch:true},{...sample,glca:{...sample.glca,goal:'R999'}}]) {
+        await upload(invalid);
+        await review.getByText(/Cannot read this report/).waitFor();
+        assert.equal(await review.locator('ol').count(),0);
+      }
+      await upload(sample);
+      await review.getByRole('button',{name:'Clear'}).click();
+      assert.equal(await review.locator('ol').count(),0);
       const panel = page.getByRole('region', {name: 'Build status', exact: true});
       assert.equal(await panel.isVisible(), false);
       await page.getByText('OpenAzrael build review', {exact: true}).focus();

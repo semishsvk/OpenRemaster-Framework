@@ -44,7 +44,8 @@ class Journal:
   except OSError:return 'JOURNAL_IO_HOLD'
  def _transact_locked(self,nonce,job,digest):
   with self.lock.open("a+b") as f:
-   if f.seek(0,2)==0:f.write(b"\0");f.flush()
+   # Windows byte-range locks extend beyond EOF. Writing a sentinel before
+   # acquisition races another process already holding the first byte.
    f.seek(0)
    acquired=False
    for _ in range(100):

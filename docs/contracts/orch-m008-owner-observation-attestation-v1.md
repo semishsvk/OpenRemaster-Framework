@@ -54,3 +54,5 @@ On isolated HomePC Windows Python 3.14.3, pytest 9.0.2, cryptography 46.0.4, jso
 6. Require exact-SHA CI, owner-approved commissioning and separate game-specific runtime/frame/audio/replay fidelity gates.
 
 **PRODUCTION_DISPATCH=BLOCKED. No merge into `main`, no native worker job, no HomePC agent/gateway activation, no corpus mutation.**
+
+The [separate dual-signature proposal](m008-dual-signature-review.md) is for offline review only. It cannot replace this contract or grant runtime authority.

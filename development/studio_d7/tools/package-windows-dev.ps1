@@ -114,6 +114,7 @@ Not implemented in this build: original-game playback, movement and gamepad inte
 | --- | --- | --- | --- |
 | Mouse / keyboard | Settings and Build Lab controls | Inspect build identity, releases, diagnostics and saved operation status | StudioBuildIdentity.tsx; DevWorkerPanel.tsx; browser scenarios |
 | Mouse / keyboard | Resolution note and explicit checkbox | Acknowledge a diagnosed hold while retaining its evidence | DevWorkerPanel.tsx; client behavioral tests |
+| Mouse / keyboard | Projects, Open report, Replace report and Clear | Inspect a local OpenAzrael GLCA and Godot report or discard it | ProjectReview.tsx and browser checks |
 Game inventory and save/load are not applicable. Studio stores operation metadata locally; reopening restores status checks without resubmitting.
 
 ## Graphics / display / camera
