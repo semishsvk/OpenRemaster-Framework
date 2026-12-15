@@ -40,8 +40,13 @@ export function readReview(text:string):Report {
 
 type DevSession = {studioProjectRun?:(task:"glca"|"godot")=>Promise<string>};
 
-export function ProjectReview() {
-  const run = (window as DevSession).studioProjectRun;
+export function ProjectReview({native=false}:{native?:boolean}) {
+  const invoke = window.__TAURI_INTERNALS__?.invoke;
+  const run:DevSession["studioProjectRun"] = native && invoke ? async task=>{
+    const value = await invoke("project_session",{task});
+    if (typeof value !== "string") throw Error("Invalid project result");
+    return value;
+  } : (window as DevSession).studioProjectRun;
   const [busy,setBusy] = useState(false);
   const [local,setLocal] = useState(false);
   async function launch(task:"glca"|"godot") {
@@ -84,12 +89,12 @@ export function ProjectReview() {
   }
   const g = report?.glca;
   return <section className="panel project-review" aria-labelledby="review-title">
-    <div className="review-line"><div><div className="eyebrow">GLCA / Godot · Local report</div>
+    <div className="review-line"><div><div className="eyebrow">GLCA / Godot · {native ? "Desktop DEV session" : "Local report"}</div>
       <h2 id="review-title">{report?.project ?? "OpenAzrael project review"}</h2></div>
       <div className="review-actions">
         {run && <>
           <button className="top-button" disabled={busy} onClick={()=>void launch("glca")}>Run GLCA</button>
-          <button className="top-button" disabled={busy || !local} onClick={()=>void launch("godot")}>Run Godot route</button>
+          <button className="top-button" disabled={busy || !local || !report?.glca.route.length} onClick={()=>void launch("godot")}>Run Godot route</button>
         </>}
         <label className="top-button">{report ? "Replace report" : "Open report"}
           <input disabled={busy} type="file" accept=".json,application/json" onChange={event=>{

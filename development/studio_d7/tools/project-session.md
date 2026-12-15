@@ -33,3 +33,29 @@ separately. A blocked route is a valid diagnostic result.
 Append --check for a headless UI test that presses both buttons and saves
 studio.png. Check the printed outcome for traversal success. This is DEV
 diagnostic evidence only, with no release or signing authority.
+
+## Windows desktop
+
+Build Studio with npm run build followed by the following Cargo command.
+
+    cargo build --manifest-path src-tauri/Cargo.toml --locked --features custom-protocol,dev-worker
+
+Use the approved single-writer runner with the same six arguments as above
+and the native executable. This mode needs Node and Python and uses the
+installed WebView2 runtime. It does not require Playwright or Chromium.
+
+    node tools/project-session.mjs SNAPSHOT GODOT GODOT_SHA256 PCK PCK_SHA256 OUTPUT --desktop STUDIO_EXE
+
+The launcher owns the desktop child and the fixed GLCA and Godot operations.
+Projects opens at startup. The main local WebView can request the predefined
+actions over Tauri IPC. Each operation runs synchronously in the supervisor
+with its own timeout. Closing Studio ends the session once any running operation
+finishes. Keep the supervisor in the foreground. Ordinary standalone launches
+and the portable build cannot dispatch these operations.
+
+For a debug build only, replace --desktop with --desktop-check to click
+both controls in the actual WebView and close the test window. The check
+requires the instrumented music probe for R34, R36 and R35 plus the clean
+audio shutdown marker. Older packs can still report a route in interactive
+mode without claiming audio coverage. Review the saved engine log alongside
+the result. Runtime warnings about leaked objects invalidate the check.

@@ -3,6 +3,8 @@ mod dev_preflight;
 mod file_observation;
 #[cfg(feature = "dev-worker")]
 mod dev_worker;
+#[cfg(feature = "dev-worker")]
+mod project_session;
 
 #[tauri::command]
 async fn local_dev_file_observation(selection: file_observation::Selection) -> serde_json::Value {
@@ -83,11 +85,12 @@ fn main() {
         studio_open_release
     ]);
     #[cfg(feature = "dev-worker")]
-    let builder = builder.invoke_handler(tauri::generate_handler![
+    let builder = project_session::setup(builder).invoke_handler(tauri::generate_handler![
         studio_capabilities,
         local_dev_status,
         local_dev_file_observation,
         studio_open_release,
+        project_session::project_session,
         dev_worker::dev_worker_call
     ]);
     builder

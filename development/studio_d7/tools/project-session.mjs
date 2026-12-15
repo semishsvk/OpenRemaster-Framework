@@ -4,12 +4,14 @@ import {createRequire} from 'node:module';
 import {join, resolve, sep} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {desktopSession} from './desktop-session.mjs';
 import {routeResult} from './route-result.mjs';
 
-const [snapshot, engine, engineHash, pack, packHash, output, mode] = process.argv.slice(2);
-if (!output || (mode && mode !== '--check')) throw Error('Expected SNAPSHOT GODOT SHA256 PCK SHA256 OUTPUT [--check]');
+const [snapshot, engine, engineHash, pack, packHash, output, mode, desktop] = process.argv.slice(2);
+const native = mode === '--desktop' || mode === '--desktop-check';
+if (!output || (native ? !desktop : (desktop || (mode && mode !== '--check')))) throw Error('Expected SNAPSHOT GODOT SHA256 PCK SHA256 OUTPUT [--check | --desktop STUDIO_EXE]');
 const tools = fileURLToPath(new URL('.', import.meta.url));
-const dist = realpathSync(join(tools, '../dist'));
+
 const origin = 'http://studio.test';
 const project = realpathSync(snapshot);
 const godot = realpathSync(engine);
@@ -46,39 +48,48 @@ function execute(task) {
   return routeResult(result.status,log);
 }
 
-// Only the offline, top-level Projects page can request either fixed operation.
-const {chromium} = createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT || 'playwright');
-const browser = await chromium.launch({executablePath:process.env.STUDIO_BROWSER || undefined,
-  headless:!!mode, chromiumSandbox:true, args:['--disable-background-networking']});
-try {
-  const context = await browser.newContext({offline:true,serviceWorkers:'block'});
-  await context.route('**/*',async route=>{
-    const url = new URL(route.request().url());
-    if (url.origin === origin && (url.pathname === '/' || /^\/assets\/[\w.-]+$/.test(url.pathname))) {
-      const file = realpathSync(resolve(dist,'.'+(url.pathname==='/'?'/index.html':url.pathname)));
-      if (file.startsWith(dist+sep)) return route.fulfill({path:file});
+if (native) {
+  await desktopSession(realpathSync(desktop), execute, mode === '--desktop-check');
+} else {
+  await browserSession();
+}
+
+async function browserSession() {
+  const dist = realpathSync(join(tools, '../dist'));
+  // Only the offline, top-level Projects page can request either fixed operation.
+  const {chromium} = createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT || 'playwright');
+  const browser = await chromium.launch({executablePath:process.env.STUDIO_BROWSER || undefined,
+    headless:!!mode, chromiumSandbox:true, args:['--disable-background-networking']});
+  try {
+    const context = await browser.newContext({offline:true,serviceWorkers:'block'});
+    await context.route('**/*',async route=>{
+      const url = new URL(route.request().url());
+      if (url.origin === origin && (url.pathname === '/' || /^\/assets\/[\w.-]+$/.test(url.pathname))) {
+        const file = realpathSync(resolve(dist,'.'+(url.pathname==='/'?'/index.html':url.pathname)));
+        if (file.startsWith(dist+sep)) return route.fulfill({path:file});
+      }
+      await route.abort();
+    });
+    const page = await context.newPage();
+    const url = origin+'/#projects';
+    await page.exposeBinding('studioProjectRun',({frame},task)=>{
+      if (frame !== page.mainFrame() || frame.url() !== url) throw Error('Invalid caller');
+      return execute(task);
+    });
+    await page.goto(url);
+    if (mode) {
+      const panel = page.locator('.project-review');
+      await panel.getByRole('button',{name:'Run GLCA'}).click();
+      await panel.getByText('R34 → R36 → R35',{exact:true}).waitFor();
+      await panel.getByRole('button',{name:'Run Godot route'}).click();
+      const status = panel.getByRole('status');
+      await status.filter({hasText:/^Godot (blocked|arrived)/}).waitFor({timeout:65000});
+      console.log(await status.innerText());
+      await panel.screenshot({path:join(work,'studio.png')});
+    } else {
+      await page.waitForEvent('close',{timeout:0});
     }
-    await route.abort();
-  });
-  const page = await context.newPage();
-  const url = origin+'/#projects';
-  await page.exposeBinding('studioProjectRun',({frame},task)=>{
-    if (frame !== page.mainFrame() || frame.url() !== url) throw Error('Invalid caller');
-    return execute(task);
-  });
-  await page.goto(url);
-  if (mode) {
-    const panel = page.locator('.project-review');
-    await panel.getByRole('button',{name:'Run GLCA'}).click();
-    await panel.getByText('R34 → R36 → R35',{exact:true}).waitFor();
-    await panel.getByRole('button',{name:'Run Godot route'}).click();
-    const status = panel.getByRole('status');
-    await status.filter({hasText:/^Godot (blocked|arrived)/}).waitFor({timeout:65000});
-    console.log(await status.innerText());
-    await panel.screenshot({path:join(work,'studio.png')});
-  } else {
-    await page.waitForEvent('close',{timeout:0});
+  } finally {
+    await browser.close();
   }
-} finally {
-  await browser.close();
 }

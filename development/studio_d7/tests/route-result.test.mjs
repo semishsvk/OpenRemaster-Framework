@@ -19,3 +19,15 @@ test('reject exit-only, missing transition, fallback and runtime errors',()=>{
     assert.throws(()=>routeResult(0,log));
   assert.throws(()=>routeResult(1,trace));
 });
+
+test('require all three playing tracks and a clean mixer shutdown when audio is instrumented',()=>{
+  const audio = [
+    'MUSIC R34 INGAME.XMI playing', 'MUSIC R36 FIGHT2.XMI playing',
+    'MUSIC R35 INGAME2.XMI playing', 'AUDIO_SHUTDOWN complete'
+  ].join('\n');
+  const log = trace+'\n'+audio;
+  assert.match(routeResult(0,log),/Audio stopped cleanly/);
+  for (const bad of [log.replace('INGAME2','INGAME'),log.replace('AUDIO_SHUTDOWN complete',''),
+    log+'\nWARNING: 8 ObjectDB instances were leaked at exit',log+'\nERROR: 2 resources still in use at exit'])
+    assert.throws(()=>routeResult(0,bad));
+});
