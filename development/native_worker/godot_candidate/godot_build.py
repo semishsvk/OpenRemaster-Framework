@@ -268,6 +268,22 @@ def export_environment(stage,engine):
  env.update(_windows_bootstrap_environment())
  return env
 
+def validate_preset(plan,preset_bytes):
+ # Export presets are pinned source. They must target unsigned Windows exports.
+ import configparser
+ cfg=configparser.ConfigParser(interpolation=None,strict=True);cfg.read_string(preset_bytes.decode('utf-8'))
+ selected=[s for s in cfg.sections() if re.fullmatch(r'preset\.\d+',s) and cfg.get(s,'name',fallback='')==json.dumps(plan['preset'])]
+ require(len(selected)==1 and cfg.get(selected[0],'platform',fallback='')=='"Windows Desktop"','WINDOWS_PRESET_REQUIRED')
+ options=selected[0]+'.options'
+ require(cfg.get(options,'codesign/enable',fallback='true')=='false','SIGNING_FORBIDDEN')
+ v2=plan['schema']=='OpenRemaster.GodotDevBuildPlan.v2'
+ metadata=plan['resource_metadata'] if v2 else False
+ require(cfg.get(options,'application/modify_resources',fallback='true')==('true' if metadata else 'false'),'RESOURCE_METADATA_POLICY_MISMATCH')
+ if v2:
+  require(cfg.get(options,'debug/export_console_wrapper',fallback='MISSING')==('1' if plan['console_wrapper'] else '0'),'CONSOLE_WRAPPER_POLICY_MISMATCH')
+  require(cfg.get(options,'binary_format/embed_pck',fallback='MISSING')==('false' if plan['sidecar_pck'] else 'true'),'PCK_POLICY_MISMATCH')
+ require(all(cfg.get(options,k,fallback='""')=='""' for k in ('custom_template/debug','custom_template/release')),'CUSTOM_TEMPLATE_FORBIDDEN')
+
 def execute(root,operation,pins,load,*,admit=None,on_owned=None,phase_admit=None):
  root=Path(root);require(type(operation) is str and re.fullmatch('[a-f0-9]{32}',operation),'OPERATION_ID')
  plan,plan_sha=read_plan(root,pins);raw=read_plan_bytes(root/'GODOT-BUILD-PLAN.json')
@@ -281,20 +297,7 @@ def execute(root,operation,pins,load,*,admit=None,on_owned=None,phase_admit=None
  for row in plan['source_files']:
   dst=source/row['path'];dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(Path(plan['source_root'])/row['path'],dst)
   require(dst.stat().st_size==row['bytes'] and sha(dst)==row['sha256'],'STAGED_SOURCE_CHANGED')
- # Export presets are pinned source. They must target unsigned Windows exports.
- import configparser
- cfg=configparser.ConfigParser(interpolation=None,strict=True);cfg.read(source/'export_presets.cfg',encoding='utf-8')
- selected=[s for s in cfg.sections() if re.fullmatch(r'preset\.\d+',s) and cfg.get(s,'name',fallback='')==json.dumps(plan['preset'])]
- require(len(selected)==1 and cfg.get(selected[0],'platform',fallback='')=='"Windows Desktop"','WINDOWS_PRESET_REQUIRED')
- options=selected[0]+'.options'
- require(cfg.get(options,'codesign/enable',fallback='true')=='false','SIGNING_FORBIDDEN')
- v2=plan['schema']=='OpenRemaster.GodotDevBuildPlan.v2'
- metadata=plan['resource_metadata'] if v2 else False
- require(cfg.get(options,'application/modify_resources',fallback='true')==('true' if metadata else 'false'),'RESOURCE_METADATA_POLICY_MISMATCH')
- if v2:
-  require(cfg.get(options,'debug/export_console_wrapper',fallback='MISSING')==('1' if plan['console_wrapper'] else '0'),'CONSOLE_WRAPPER_POLICY_MISMATCH')
-  require(cfg.get(options,'binary_format/embed_pck',fallback='MISSING')==('false' if plan['sidecar_pck'] else 'true'),'PCK_POLICY_MISMATCH')
- require(all(cfg.get(options,k,fallback='""')=='""' for k in ('custom_template/debug','custom_template/release')),'CUSTOM_TEMPLATE_FORBIDDEN')
+ validate_preset(plan,(source/'export_presets.cfg').read_bytes())
  native=load(root/'runtime/atomic_job_launcher.py','godot_owned_atomic')
  frozen_plan=stage/'godot-plan.json';frozen_bytes=canonical(plan);frozen_plan.write_bytes(frozen_bytes)
  if raw!=frozen_bytes:
@@ -325,3 +328,35 @@ def execute(root,operation,pins,load,*,admit=None,on_owned=None,phase_admit=None
  artifacts=dict(schema='OpenRemaster.GodotDevArtifacts.v1',profile='DEV_UNSIGNED',production_go=False,project_id=plan['project_id'],operation_id=operation,plan_sha256=plan_sha,files=files,gui_executed=False,signing_requested=False,completion_admission_evidence=completion['evidence_reference'])
  (stage/'artifacts.json').write_bytes(canonical(artifacts))
  return dict(wrapper_exit=code,worker_state='PASS',worker_pid=owned.pid,owned_tree_stopped=True,stage=str(stage),elapsed_seconds=round(time.monotonic()-started,3),source_manifest_sha256=sha(root/'SOURCE-INPUTS.json'),build_plan_sha256=hashlib.sha256(raw).hexdigest(),stdout_sha256=sha(stage/'stdout.log'),stderr_sha256=sha(stage/'stderr.log'),artifacts=artifacts,artifacts_manifest_sha256=sha(stage/'artifacts.json'),success=True)
+
+def preflight(root,expected_sha256):
+ """Validate pinned local inputs without admission, staging or engine execution."""
+ require(type(expected_sha256) is str and re.fullmatch('[a-f0-9]{64}',expected_sha256),'INVALID_PLAN_PIN')
+ plan,plan_sha=read_plan(root,{'godot_plan_sha256':expected_sha256})
+ verify_sources(plan)
+ row=next(item for item in plan['source_files'] if item['path'].casefold()=='export_presets.cfg')
+ source=Path(plan['source_root'])
+ with regular(source/row['path'],source).open('rb') as stream:
+  raw=stream.read(row['bytes']+1)
+ require(len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256'],'SOURCE_CHANGED')
+ validate_preset(plan,raw)
+ return dict(status='INPUTS_VERIFIED_ONLY',project_id=plan['project_id'],source_files=len(plan['source_files']),
+             input_sha256=expected_sha256,canonical_sha256=plan_sha,output=output_name(plan),
+             export_executed=False,production_go=False,may_dispatch=False)
+
+def main():
+ import argparse,configparser
+ parser=argparse.ArgumentParser(description=preflight.__doc__)
+ parser.add_argument('--check-inputs',required=True,type=Path,metavar='PLAN_DIRECTORY')
+ parser.add_argument('--plan-sha256',required=True)
+ args=parser.parse_args()
+ try:
+  result=preflight(args.check_inputs,args.plan_sha256)
+ except GodotHold as error:
+  result=dict(status='HOLD',reason=str(error))
+ except (ValueError,TypeError,KeyError,OSError,RecursionError,OverflowError,configparser.Error):
+  result=dict(status='HOLD',reason='INVALID_OR_UNREADABLE_INPUT')
+ print(json.dumps(result,sort_keys=True))
+ return 0 if result['status']=='INPUTS_VERIFIED_ONLY' else 2
+
+if __name__=='__main__':raise SystemExit(main())

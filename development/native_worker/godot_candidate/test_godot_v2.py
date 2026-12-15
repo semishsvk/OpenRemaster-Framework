@@ -137,3 +137,28 @@ def test_recipe_pck_mismatch_remains_fail_closed(v2,tmp_path):
  for row in v2['source_files']:
   p=Path(v2['source_root'])/row['path'];row.update(sha256=g.sha(p),bytes=p.stat().st_size)
  with pytest.raises(g.GodotHold,match='PCK_POLICY_MISMATCH'):modeled(v2,tmp_path)
+
+@pytest.mark.parametrize('case',['valid','changed','wrong_pin','signing'])
+def test_read_only_preflight_cli(v2,tmp_path,case):
+ import subprocess
+ if case=='signing':
+  preset=Path(v2['source_root'])/'export_presets.cfg'
+  preset.write_bytes(preset.read_bytes().replace(b'codesign/enable=false',b'codesign/enable=true'))
+  row=next(r for r in v2['source_files'] if r['path']==preset.name)
+  row.update(bytes=preset.stat().st_size,sha256=g.sha(preset))
+ root=tmp_path/'candidate';root.mkdir()
+ recipe=root/'GODOT-BUILD-PLAN.json';recipe.write_text(json.dumps(v2,indent=2))
+ pin='0'*64 if case=='wrong_pin' else g.sha(recipe)
+ if case=='changed':(Path(v2['source_root'])/'project.godot').write_bytes(b'drift')
+ result=subprocess.run([sys.executable,'-I','-S','-B',g.__file__,'--check-inputs',str(root),'--plan-sha256',pin],
+                       capture_output=True,text=True,timeout=10)
+ report=json.loads(result.stdout)
+ assert list(root.iterdir())==[recipe]
+ assert not result.stderr
+ if case=='valid':
+  assert result.returncode==0 and report['status']=='INPUTS_VERIFIED_ONLY'
+  assert report['canonical_sha256']==g.validate_plan(v2) and report['input_sha256']==pin
+  assert report['may_dispatch'] is report['production_go'] is report['export_executed'] is False
+ else:
+  assert result.returncode==2 and report['status']=='HOLD'
+  assert report['reason']=={'changed':'SOURCE_CHANGED','wrong_pin':'COMMISSIONED_PLAN_PIN_REQUIRED','signing':'SIGNING_FORBIDDEN'}[case]
