@@ -47,8 +47,10 @@ def test_unregistered_output_is_rejected(v2,tmp_path):
 def test_expected_console_output_cannot_be_omitted(v2,tmp_path):
  out=tmp_path/'export';out.mkdir();(out/v2['output_name']).write_bytes(b'MZ_UNIT');(out/'OpenAzrael-0.1.0-dev.pck').write_bytes(b'GDPC_UNIT')
  with pytest.raises(g.GodotHold,match='ARTIFACT_NAMES'):g.artifact_records(tmp_path,v2)
-def modeled(v2,tmp_path):
- root=tmp_path/'worker';root.mkdir();raw=g.canonical(v2);(root/'GODOT-BUILD-PLAN.json').write_bytes(raw)
+def modeled(v2,tmp_path,*,formatted=False):
+ root=tmp_path/'worker';root.mkdir()
+ raw=json.dumps(v2,indent=2).encode() if formatted else g.canonical(v2)
+ (root/'GODOT-BUILD-PLAN.json').write_bytes(raw)
  (root/'TOOLS.json').write_text(json.dumps({'paths':{'python':sys.executable}}));(root/'SOURCE-INPUTS.json').write_text('{}')
  calls=[]
  class Owned:
@@ -63,6 +65,24 @@ def modeled(v2,tmp_path):
  admit=lambda *a:dict(operation_id='a'*32,project_id=v2['project_id'],plan_sha256=g.validate_plan(v2),development_execution_authorized=True,production_go=False,automatic_retry=False,evidence_reference='UNIT_DOUBLE_NOT_AUTHORITY')
  result=g.execute(root,'a'*32,{'godot_plan_sha256':hashlib.sha256(raw).hexdigest()},lambda *a:SimpleNamespace(AtomicProcess=Owned),admit=admit)
  return result,calls
+@pytest.mark.parametrize('change',['missing','whitespace','different_plan'])
+def test_formatted_plan_roundtrip_and_substitution(v2,tmp_path,change):
+ result,calls=modeled(v2,tmp_path,formatted=True)
+ def saved():
+  return dict(operation_id='a'*32,worker=result,commit={'worker_result_sha256':hashlib.sha256(json.dumps(result,sort_keys=True).encode()).hexdigest()})
+ stage=Path(result['stage'])
+ original=stage/'godot-plan.original.json'
+ assert original.read_bytes()==json.dumps(v2,indent=2).encode()
+ assert (stage/'godot-plan.json').read_bytes()==g.canonical(v2)
+ assert g.verify_saved(saved())['worker']==result
+ if change=='missing':original.unlink()
+ elif change=='whitespace':original.write_bytes(original.read_bytes()+b' ')
+ else:
+  original.write_bytes(g.canonical(dict(v2,timeout_seconds=123)))
+  result['build_plan_sha256']=g.sha(original)
+ with pytest.raises(g.GodotHold,match='SAVED_GODOT_PLAN_BINDING_CHANGED'):g.verify_saved(saved())
+ assert len(calls)==1
+
 def test_model_preserves_original_metadata_and_named_artifact_evidence(v2,tmp_path):
  preset=Path(v2['source_root'])/'export_presets.cfg';before=preset.read_bytes()
  result,calls=modeled(v2,tmp_path)
