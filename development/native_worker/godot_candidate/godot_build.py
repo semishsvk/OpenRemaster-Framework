@@ -159,7 +159,16 @@ def verify_saved(result):
  require(hashlib.sha256(canonical(artifacts)).hexdigest()==result['worker']['artifacts_manifest_sha256'],'SAVED_ARTIFACT_MANIFEST_BINDING')
  require(artifacts.get('gui_executed') is False and artifacts.get('signing_requested') is False,'SAVED_GODOT_SCOPE')
  require(hashlib.sha256(json.dumps(result['worker'],sort_keys=True).encode()).hexdigest()==result['commit']['worker_result_sha256'],'SAVED_COMMIT_CHANGED')
- require(result['worker'].get('build_plan_sha256')==hashlib.sha256(raw).hexdigest(),'SAVED_GODOT_PLAN_BINDING_CHANGED')
+ # The commissioned file may use different whitespace or key order from the
+ # canonical child recipe. Verify both byte identities and semantic equality.
+ original_digest=result['worker'].get('build_plan_sha256')
+ if original_digest!=artifacts['plan_sha256']:
+  try:
+   original=read_plan_bytes(regular(stage/'godot-plan.original.json',stage))
+  except OSError as error:
+   raise GodotHold('SAVED_GODOT_PLAN_BINDING_CHANGED') from error
+  require(hashlib.sha256(original).hexdigest()==original_digest,'SAVED_GODOT_PLAN_BINDING_CHANGED')
+  require(canonical(parse_json_bytes(original))==raw,'SAVED_GODOT_PLAN_BINDING_CHANGED')
  verify_saved_logs(stage,result['worker'])
  return result
 def parse_json_bytes(raw):
@@ -287,7 +296,9 @@ def execute(root,operation,pins,load,*,admit=None,on_owned=None,phase_admit=None
   require(cfg.get(options,'binary_format/embed_pck',fallback='MISSING')==('false' if plan['sidecar_pck'] else 'true'),'PCK_POLICY_MISMATCH')
  require(all(cfg.get(options,k,fallback='""')=='""' for k in ('custom_template/debug','custom_template/release')),'CUSTOM_TEMPLATE_FORBIDDEN')
  native=load(root/'runtime/atomic_job_launcher.py','godot_owned_atomic')
- frozen_plan=stage/'godot-plan.json';frozen_plan.write_bytes(canonical(plan))
+ frozen_plan=stage/'godot-plan.json';frozen_bytes=canonical(plan);frozen_plan.write_bytes(frozen_bytes)
+ if raw!=frozen_bytes:
+  with (stage/'godot-plan.original.json').open('xb') as original:original.write(raw)
  # Reuse this controller interpreter; local metadata cannot redirect the command.
  command=[str(Path(sys.executable).resolve()),'-B','-I','-S',str(root/'godot_export_child.py'),'--plan',str(frozen_plan),'--plan-sha256',plan_sha,'--project',str(source),'--output',str(out/output_name(plan))]
  started=time.monotonic()
