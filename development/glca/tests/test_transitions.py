@@ -16,6 +16,31 @@ def fixture():
     return typed_state('SYNTHETIC',fields),model,corpus
 
 class TransitionTests(unittest.TestCase):
+    def test_alternative_keeps_prefix_and_replays_to_success(self):
+        from glca.witness import verify_model_witness
+        initial,model,corpus=fixture()
+        def action(name,before,after):
+            return dict(id=name,guards=[condition('globals',['won'],before)],
+                        effects=[effect('globals',['won'],after)],
+                        source_refs=model['endings'][0]['source_refs'])
+        model['actions']=[action('enter',False,'hall'),action('drop','hall','lost'),
+                          action('back','hall',False),action('unlock','hall',True),
+                          action('exit','hall',True),action('shortcut',False,True)]
+        for actions in (model['actions'],model['actions'][::-1]):
+            variant=dict(model,actions=actions)
+            result=expand_action_model(initial,variant,corpus)
+            route=result['alternative_route']
+            self.assertEqual(route['avoid_action'],'drop')
+            self.assertEqual(route['decision_state'],route['steps'][1]['before'])
+            self.assertEqual([s['action_id'] for s in route['steps']],['enter','exit'])
+            witness=dict(schema='OpenRemaster.RLR.ModelWitness.v1',project=variant['project'],
+                         **{k:result[k] for k in ('initial_state','model_digest','source_manifest_digest')},
+                         **{k:route[k] for k in ('steps','ending_id','final_state')})
+            checked=verify_model_witness(initial,variant,corpus,witness)
+            self.assertEqual(checked['steps_checked'],2)
+            self.assertFalse(checked['may_dispatch'])
+        self.assertIsNone(expand_action_model(*fixture())['alternative_route'])
+
     def test_dead_end_actions_require_complete_exploration(self):
         initial,model,corpus=fixture()
         # Visit the winning state before exhausting the budget in the other branch.
@@ -41,6 +66,7 @@ class TransitionTests(unittest.TestCase):
             self.assertEqual(partial['analysis']['dead_end_candidates'],[])
             self.assertIsNone(partial['analysis']['nearest_dead_end'])
             self.assertIsNone(partial['dead_end_witness'])
+            self.assertIsNone(partial['alternative_route'])
 
     def test_source_bound_path_reuses_solver_and_keeps_model_scope(self):
         initial,model,corpus=fixture();r=expand_action_model(initial,model,corpus)

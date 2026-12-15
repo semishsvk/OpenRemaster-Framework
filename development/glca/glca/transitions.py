@@ -103,6 +103,33 @@ def _apply(state,action):
         else:return None
     return typed_state(state['project'],fields)
 
+def _alternative_route(trap,edges,success):
+    """Keep the original prefix, then take a shortest successful detour."""
+    if not trap or not trap['path']:return None
+    decision=trap['path'][-1]
+    start=decision['before']
+    outgoing={}
+    for edge in edges:
+        outgoing.setdefault(edge['from'],[]).append(edge)
+    # Edges are already in action ID order for each state.
+    queue=deque([start]);parents={start:None}
+    while queue:
+        current=queue.popleft()
+        if current in success:
+            path=[];cursor=current
+            while cursor!=start:
+                edge=parents[cursor]
+                path.append(dict(before=edge['from'],after=cursor,action_id=edge['action_id']))
+                cursor=edge['from']
+            return dict(decision_state=start,avoid_action=decision['action_id'],
+                        ending_id=min(success[current]),final_state=current,
+                        steps=deepcopy(trap['path'][:-1])+path[::-1])
+        for edge in outgoing.get(current,()):
+            if edge['to'] not in parents:
+                parents[edge['to']]=edge
+                queue.append(edge['to'])
+    return None
+
 def expand_action_model(initial,model,corpus,*,max_states=256,max_transitions=4096,max_steps=10000,max_state_bytes=8*1024*1024):
     """Expand only certainly enabled declarative actions; reuse the existing solver."""
     for value,upper in [(max_states,4096),(max_transitions,65536),(max_steps,100000),(max_state_bytes,16*1024*1024)]:
@@ -162,6 +189,7 @@ def expand_action_model(initial,model,corpus,*,max_states=256,max_transitions=40
         action_sources={a['id']:deepcopy(a['source_refs']) for a in actions},
         success_candidates=success,failure_candidates=failure,action_witnesses=witnesses,
         dead_end_witness=trap_witness,unknowns=unknowns,truncated=truncated,
+        alternative_route=_alternative_route(trap_witness,edges,success),
         enumeration_complete=not truncated and not unknowns,analysis=analysis,
         budget=dict(states=max_states,transitions=edge_limit,steps=max_steps,state_bytes=max_state_bytes),
         steps_used=steps,status='STATIC_CANDIDATE',scope='SUPPLIED_DECLARATIVE_MODEL_ONLY',
