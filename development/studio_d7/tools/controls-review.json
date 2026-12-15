@@ -4,16 +4,16 @@
   "scope": "SOURCE_CONTROLS_ONLY",
   "production_go": false,
   "hash_method": "SHA256_TEXT_LF_BINARY_RAW",
-  "source_reference_commit": "17b9929324e04378d88078f71dbbd6028ff52f70",
+  "source_reference_commit": "d520db1d5a831796c65b62de53560d8a1fd1dacb",
   "source_reference_commit_role": "Reviewed source snapshot before this metadata update. Packaging verifies the actual checkout separately.",
-  "reviewer": "Codex (implementation and source self-review of offline Projects controls)",
+  "reviewer": "Codex (implementation and source self-review of native Projects controls)",
   "reviewed_at": "2026-12-15",
-  "source_fingerprint": "47062b0bd398b0dae43d24c6f7ff5d3010e2e8161f68e6b2d088dec5d40f0aca",
+  "source_fingerprint": "268a07287325c010c24d500759f2168795f560cde5825d4b1e593c292836d058",
   "files": {
     "index.html": "c763be274fbba3880a9336358e614417aae04bd944e6d7656ff45c76459b6e02",
     "package-lock.json": "ddc81ad2afb3f84f2b9397c09129a8bb3a4f538c9aa37c3fb7d0b1424b7f3cca",
     "package.json": "638d726240d670b87bfbead41086923355993ec12802df1d6fff4e36ba7e6896",
-    "src/App.tsx": "6a1e9c8607627aea443184d8029d6e251a1e02580071b2c8ac36c76d2c93cf0a",
+    "src/App.tsx": "20fea274530d657fb3b9670d8ef95e246eff65e8581f30bee3f0fc5c68a71fc8",
     "src/architecture.ts": "3b8a0bd20032d1a57901e21656ceddc30e432052007273e97f2d1baa2e1f74a1",
     "src/assets/openremaster-mark.png": "f1e4cb84a002a39fef32ccf4745033e4f83ce4857c3373bb01ef29f184c77b7a",
     "src/bounded-plan.ts": "8b8a52a6f3a181cf021ae135533bd708215a343d59024d64388b6304b1f05fd4",
@@ -88,7 +88,7 @@
     "src/project-input.ts": "5f8679764aae61558a9f1fb1ef0b9507e85827c4384040798d5ae4444203530c",
     "src/project-review.css": "e853a6151e4d7074d005ac7852719dd05c7efb39c097013c948b170108f67887",
     "src/project-workspace-view.ts": "3ff54ebf3028b558b0061973f1c608a58b42431cfcea8e9e110a4bec2f955b7a",
-    "src/ProjectReview.tsx": "f4d58e51abf39f3ca1bba53c9bbcd0e8ce35a13123e8069f2800ef0621c8be86",
+    "src/ProjectReview.tsx": "733fa5e6bfa6f95661a8cf7879ac327fac1419239652f60a73d9ae4b34bd56d6",
     "src/ProjectWorkspace.tsx": "0899417375aea4b6daf80ed1461d326d8f8a60b731731c72a906dcf193393d3c",
     "src/quicknav-contract.mjs": "758e2bf419c74809b12341409a2b782bd8320579c9413e095967de13727dd208",
     "src/quicknav-logic.ts": "8c6331cd3baba0a4d16b2a7e74ce0088960e8a0a1ac46a1866a5559ca0622b66",
@@ -114,7 +114,9 @@
     "src-tauri/src/dev_preflight.rs": "61f3b5a0fbb10e302b748239c093d768e20f9a3f650103f60feb398a772afba4",
     "src-tauri/src/dev_worker.rs": "9d455b2799066296637e6c2734d5e9000e3b9e5e115698b896fc1e4566867c6e",
     "src-tauri/src/file_observation.rs": "9439852154efa6103a2a9af6f031e20e3e127924a8583b5e5cc7ece666a57668",
-    "src-tauri/src/main.rs": "72eb840b2fccecd23d81ba9472ae974fcdde45242bfd0a277a3f34dde581948d",
+    "src-tauri/src/main.rs": "899f098e05d7a6e2c17fc435ad0d4602068cb9dd0a0dce04973fc301c0b9f966",
+    "src-tauri/src/project_check.js": "42ebb751e08fa4899f187805ae53cf68991abad159a7ca2fbd5cbe8fea002258",
+    "src-tauri/src/project_session.rs": "3f22e366d59836d77d3b9b4894ca029da324441fcaa2e9f02f57a8a77dda0644",
     "src-tauri/tauri.conf.json": "7d47fea5a163580c9aea7984a7f47a9feccdcaa6e8436ae26a71f2800eb00c70",
     "tools/package-windows-dev.ps1": "7ddc386020c6cb7b86861b3641d4499cbc1665be3334338303cd693be39da98f",
     "tools/studio_dev_control.py": "cdb1d020ba62f375f8de79af3651023648098e7b52ee0c10a8200594df81f80a",
@@ -125,17 +127,21 @@
     "WINDOWS-DEV.txt": "8f5788e9bab075e576bdcf3f1a6aba1a87d44d089bc42e3174de5d49e1d91a86"
   },
   "review_binding": {
-    "previous_record_commit": "a8d7c10da3c5b1bf46e0c87876d77cbc18e274ae",
-    "previous_fingerprint": "e9bc7a8ec02b05483733985f6bea7efef34eb0cf378076d3f9a1988fb9a0e714",
+    "previous_record_commit": "a255174e6639d3a203b0189f0c28f2a913ec5bd9",
+    "previous_fingerprint": "47062b0bd398b0dae43d24c6f7ff5d3010e2e8161f68e6b2d088dec5d40f0aca",
     "changed_files": [
+      "src-tauri/src/main.rs",
+      "src-tauri/src/project_check.js",
+      "src-tauri/src/project_session.rs",
+      "src/App.tsx",
       "src/ProjectReview.tsx"
     ],
     "independent_review": false
   },
   "evidence": [
-    "Compared the normalized source file list and hashes with the previous review. Only ProjectReview.tsx changed in the desktop scope.",
-    "Reviewed optional session binding, input reset, pending operation state and the separate local and imported reports. No Tauri command was added.",
-    "Offline browser check exercised Run GLCA and Run Godot route against a local DEV pack. The offline launcher is a separate development tool outside the desktop package.",
+    "Compared the normalized source file list and hashes with the previous review. The changes affect the Projects UI and Tauri DEV bridge.",
+    "Reviewed registration under dev-worker, custom protocol, explicit foreground session, main local WebView, Projects URL, two fixed operations, serialized requests and bounded responses. The portable handler list is unchanged.",
+    "Verified both controls in the native debug WebView using a local operator session. Automatic clicks require explicit check mode in a debug build. The external Node launcher is outside the desktop package.",
     "Source review only. No signing, production authorization or independent acceptance."
   ]
 }
