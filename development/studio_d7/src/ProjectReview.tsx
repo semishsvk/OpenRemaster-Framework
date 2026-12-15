@@ -38,11 +38,38 @@ export function readReview(text:string):Report {
   return r;
 }
 
+type DevSession = {studioProjectRun?:(task:"glca"|"godot")=>Promise<string>};
+
 export function ProjectReview() {
+  const run = (window as DevSession).studioProjectRun;
+  const [busy,setBusy] = useState(false);
+  const [local,setLocal] = useState(false);
+  async function launch(task:"glca"|"godot") {
+    if (!run || busy) return;
+    ++request.current;
+    setBusy(true);
+    setMessage(task==="glca" ? "Running GLCA…" : "Running Godot on the pinned PCK…");
+    try {
+      if (task==="glca") {
+        setReport(null);
+        setLocal(false);
+        setReport(readReview(await run(task)));
+        setLocal(true);
+        setMessage("GLCA completed on the session snapshot.");
+      } else {
+        setMessage(await run(task));
+      }
+    } catch {
+      setMessage("Run failed. Check the local DEV session log.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const [report,setReport] = useState<Report|null>(null);
   const [message,setMessage] = useState("");
   const request = useRef(0);
   async function load(file?:File) {
+    setLocal(false);
     const id = ++request.current;
     setReport(null);
     setMessage(file ? "Reading report…" : "");
@@ -60,12 +87,16 @@ export function ProjectReview() {
     <div className="review-line"><div><div className="eyebrow">GLCA / Godot · Local report</div>
       <h2 id="review-title">{report?.project ?? "OpenAzrael project review"}</h2></div>
       <div className="review-actions">
+        {run && <>
+          <button className="top-button" disabled={busy} onClick={()=>void launch("glca")}>Run GLCA</button>
+          <button className="top-button" disabled={busy || !local} onClick={()=>void launch("godot")}>Run Godot route</button>
+        </>}
         <label className="top-button">{report ? "Replace report" : "Open report"}
-          <input type="file" accept=".json,application/json" onChange={event=>{
+          <input disabled={busy} type="file" accept=".json,application/json" onChange={event=>{
             const file=event.target.files?.[0]; event.target.value=""; void load(file);
           }}/>
         </label>
-        {report && <button className="top-button" onClick={()=>void load()}>Clear</button>}
+        {report && <button disabled={busy} className="top-button" onClick={()=>void load()}>Clear</button>}
       </div>
     </div>
     <div role="status">{message}</div>
@@ -79,10 +110,11 @@ export function ProjectReview() {
         <div><h3>Godot · Windows preset</h3><p>{report.godot.preset}</p>
           <strong>Preset matches DEV policy</strong>
           <p>Separate PCK · Console wrapper · Signing off</p>
-          <p>Engine, templates and export remain unchecked.</p>
+          <p>Preset inspection does not verify the export.</p>
         </div>
       </div>
-      <p>Imported observations only. Studio has not authenticated the report or tested movement in the game.</p>
+      <p>{local ? "GLCA checks connections in the snapshot. Godot tests movement separately in the selected export." :
+        "Imported observations only. Studio has not authenticated the report or tested movement in the game."}</p>
       <details><summary>Source files and SHA-256</summary>{sources.map(key=><p key={key}>{key}<br/><code>{report.files[key]}</code></p>)}</details>
     </> : <p>Inspect room connections and Windows export settings. Files stay local.</p>}
     <details><summary>How to create a report</summary><p>From development/studio_d7, run the following command on a project snapshot.</p>
