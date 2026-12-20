@@ -212,6 +212,7 @@ def planning_report(
     checkpoints: dict[str, ProjectCheckpoint],
     evidence: EvidenceGraph | None = None,
     completed_tasks: set[str] | None = None,
+    completion_policy: dict | None = None,
 ) -> dict:
     task_list = list(tasks)
     results = planning_projection(
@@ -228,8 +229,83 @@ def planning_report(
             "reasons": list(result.reasons),
             "action": task.get("action", ""),
         })
-    return {
+    result = {
         "schema_version": "1.0",
         "counts": counts,
         "tasks": records,
     }
+    if completion_policy is not None:
+        result["completion_first"] = completion_first_projection(result, completion_policy)
+    return result
+
+# Completion First is a read-only planning projection. It never grants admission.
+def completion_first_projection(report: dict, policy: dict) -> dict:
+    if (
+        policy.get("schema_version") != "1.0"
+        or policy.get("policy_id") != "ORF3-COMPLETION-FIRST-20261220-01"
+        or policy.get("scope") != "NON_AZRAEL_PORTFOLIO"
+        or policy.get("status") != "OWNER_APPROVED_PLANNING_ONLY_NATIVE_ADOPTION_PENDING"
+        or policy.get("mode") != "LOCAL_DEV"
+        or policy.get("production") != "HOLD"
+        or policy.get("game_automation_paused") is not True
+        or policy.get("execution_authority") is not False
+    ):
+        raise ValueError("Completion First must remain planning-only during pause")
+    expected_guards = {
+        "max_active_workers": 3, "max_global_heavy_executions": 3,
+        "wip_per_project": 1, "gui_slots": 1,
+        "max_active_managed_until_qualified": 1, "no_new_scheduler": True,
+        "no_new_writer": True, "no_auto_retry_hold": True, "source_read_only": True,
+    }
+    if policy.get("guards") != expected_guards:
+        raise ValueError("Completion First guard mismatch")
+    groups = policy.get("groups", [])
+    expected = [
+        ("completion-1", "P1", ("openkyrandia1",), 5000),
+        ("completion-2", "P2", ("openzork",), 2500),
+        ("completion-3", "P3", ("opencadaver",), 1500),
+        ("research-qa", "P4", ("openroth",), 1000),
+    ]
+    signature = [(g.get("id"), g.get("priority"), tuple(g.get("project_ids", ())),
+                  g.get("target_basis_points")) for g in groups]
+    if signature != expected or groups[1].get("edition") != "ZorkNemesis" or groups[3].get("shared_with_other_nonclosed_research") is not True:
+        raise ValueError("Completion First allocation or edition mismatch")
+    closed = {"openunderworld", "openunderworld2", "openunderworld-complete", "openuw1", "openuw2", "openfallout1", "openfallout2"}
+    separate = {"openazrael", "openazrael-retail", "openazrael-demo", "openazraelsequel"}
+    framework = {"openremaster-framework", "openremasterframework"}
+    if (set(policy.get("closed_projects", ())) != closed or
+        set(policy.get("separate_projects", ())) != separate or
+        set(policy.get("framework_projects", ())) != framework):
+        raise ValueError("Completion First project scope mismatch")
+    milestones = ["SOURCE_VERIFIED", "INTERACTIVE_SCENE", "VERTICAL_SLICE",
+                  "GAME_LOGIC_COMPLETE", "END_TO_END_PLAYABLE", "AUDIOVISUAL_QA",
+                  "RELEASE_CANDIDATE"]
+    if policy.get("milestones") != milestones:
+        raise ValueError("Completion First milestone contract mismatch")
+    by_project = {p: g for g in groups for p in g["project_ids"]}
+    projected = []
+    for task in report.get("tasks", []):
+        project = task["project"].casefold()
+        group = by_project.get(project)
+        if project in closed:
+            priority, disposition, pool = None, "CLOSED_ARCHIVED", None
+        elif project in separate:
+            priority, disposition, pool = None, "SEPARATE_AZRAEL_LINE_PAUSED", None
+        elif project in framework:
+            priority, disposition, pool = "P0", "FRAMEWORK_ONLY_EXISTING_ADMISSION_REQUIRED", None
+        elif group is not None:
+            priority, disposition, pool = group["priority"], "GAME_DEVELOPMENT_PAUSED", group["id"]
+        else:
+            priority, disposition, pool = None, "INCUBATION_READ_ONLY", "research-qa"
+        projected.append({
+            "task_id": task["task_id"], "project": task["project"],
+            "priority": priority, "allocation_pool": pool,
+            "planning_eligibility": task["state"], "portfolio_disposition": disposition,
+            "execution_authority": False,
+            "milestone": "UNKNOWN",  # No gameplay milestone is inferred from technical eligibility.
+        })
+    projected.sort(key=lambda t: (t["priority"] is None, t["priority"] or "", t["project"], t["task_id"]))
+    return {"policy_id": policy["policy_id"], "mode": "PLANNING_ONLY",
+            "game_automation_paused": True, "production": "HOLD",
+            "execution_authority": False, "allocation_pools": groups,
+            "milestones": milestones, "tasks": projected}
