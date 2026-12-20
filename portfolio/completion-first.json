@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "policy_id": "ORF3-COMPLETION-FIRST-20261220-01",
+  "status": "OWNER_APPROVED_PLANNING_ONLY_NATIVE_ADOPTION_PENDING",
+  "scope": "NON_AZRAEL_PORTFOLIO",
+  "supersedes": "2026-12-01 non-Azrael planning weights only",
+  "mode": "LOCAL_DEV",
+  "production": "HOLD",
+  "game_automation_paused": true,
+  "execution_authority": false,
+  "groups": [
+    {
+      "id": "completion-1",
+      "priority": "P1",
+      "project_ids": [
+        "openkyrandia1"
+      ],
+      "target_basis_points": 5000
+    },
+    {
+      "id": "completion-2",
+      "priority": "P2",
+      "project_ids": [
+        "openzork"
+      ],
+      "edition": "ZorkNemesis",
+      "target_basis_points": 2500
+    },
+    {
+      "id": "completion-3",
+      "priority": "P3",
+      "project_ids": [
+        "opencadaver"
+      ],
+      "target_basis_points": 1500
+    },
+    {
+      "id": "research-qa",
+      "priority": "P4",
+      "project_ids": [
+        "openroth"
+      ],
+      "target_basis_points": 1000,
+      "shared_with_other_nonclosed_research": true
+    }
+  ],
+  "separate_projects": [
+    "openazrael",
+    "openazrael-retail",
+    "openazrael-demo",
+    "openazraelsequel"
+  ],
+  "framework_projects": [
+    "openremaster-framework",
+    "openremasterframework"
+  ],
+  "closed_projects": [
+    "openunderworld",
+    "openunderworld2",
+    "openunderworld-complete",
+    "openuw1",
+    "openuw2",
+    "openfallout1",
+    "openfallout2"
+  ],
+  "milestones": [
+    "SOURCE_VERIFIED",
+    "INTERACTIVE_SCENE",
+    "VERTICAL_SLICE",
+    "GAME_LOGIC_COMPLETE",
+    "END_TO_END_PLAYABLE",
+    "AUDIOVISUAL_QA",
+    "RELEASE_CANDIDATE"
+  ],
+  "guards": {
+    "max_active_workers": 3,
+    "max_global_heavy_executions": 3,
+    "wip_per_project": 1,
+    "gui_slots": 1,
+    "max_active_managed_until_qualified": 1,
+    "no_new_scheduler": true,
+    "no_new_writer": true,
+    "no_auto_retry_hold": true,
+    "source_read_only": true
+  },
+  "allocation": "Targets for time allocation within non-Azrael portfolio; not slots or admission. No redistribution during pause. Preserve verified resource release and no starvation after separately qualified adoption."
+}
